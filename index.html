@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>YouTube Video Search</title>
+  <style>
+    .video { display: flex; align-items: center; margin-bottom: 20px; }
+    .video img { width: 120px; height: 90px; margin-right: 15px; }
+  </style>
+</head>
+<body>
+  <input type="text" id="searchInput" placeholder="Search...">
+  <button onclick="searchVideos()">Search</button>
+  <div id="results"></div>
+
+  <script>
+    const apiKey = 'AIzaSyCVaof9E_4E3eYzSmR5lh0o7H4YC0OP2hk'; // Replace with your API key
+
+    function searchVideos() {
+      const query = document.getElementById('searchInput').value;
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${query}&type=video&key=${apiKey}`;
+
+      fetch(url)
+        .then(response => response.json())
+        .then(data => {
+          const videoIds = data.items.filter(item => item.snippet.liveBroadcastContent !== 'short').map(item => item.id.videoId).join(',');
+          return fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${videoIds}&key=${apiKey}`);
+        })
+        .then(response => response.json())
+        .then(videoData => {
+          const videos = videoData.items;
+          const resultsDiv = document.getElementById('results');
+          resultsDiv.innerHTML = ''; // Clear previous results
+
+          videos.forEach(video => {
+            const videoUrl = `https://www.youtube.com/watch?v=${video.id}`;
+            const videoThumbnail = video.snippet.thumbnails.medium.url;
+            const videoTitle = video.snippet.title;
+            const viewCount = video.statistics.viewCount;
+            const likeCount = video.statistics.likeCount || 'N/A';
+            const dislikeCount = video.statistics.dislikeCount || 'N/A';
+            const rating = Math.round((viewCount / Math.max(...videos.map(v => v.statistics.viewCount))) * 5);
+            const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+
+            const videoElement = document.createElement('div');
+            videoElement.className = 'video';
+            videoElement.innerHTML = `
+              <a href="${videoUrl}" target="_blank">
+                <img src="${videoThumbnail}" alt="${videoTitle}">
+              </a>
+              <div>
+                <h3><a href="${videoUrl}" target="_blank">${videoTitle}</a></h3>
+                <p>Views: ${viewCount} | Likes: ${likeCount} | Dislikes: ${dislikeCount} | Rating: ${stars}</p>
+              </div>
+            `;
+            resultsDiv.appendChild(videoElement);
+          });
+        })
+        .catch(error => console.error('Error:', error));
+    }
+  </script>
+</body>
+</html>
